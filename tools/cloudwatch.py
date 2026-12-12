@@ -330,7 +330,7 @@ class MetricFilter:
     def leaf(self, field, value, negate):
         kind, sel = self.selector(field)
         if isinstance(value, T.SigmaExpansion):
-            items = [self.leaf(field, v, negate) for v in value.values]
+            items = _unique(self.leaf(field, v, negate) for v in value.values)
             return "(" + (" && " if negate else " || ").join(items) + ")"
         op = "!=" if negate else "="
         if isinstance(value, T.SigmaNull):
@@ -354,7 +354,8 @@ class MetricFilter:
             return self.expr(node.args[0], not negate)
         if isinstance(node, (C.ConditionAND, C.ConditionOR)):
             is_and = isinstance(node, C.ConditionAND) != negate  # De Morgan
-            return "(" + (" && " if is_and else " || ").join(self.expr(a, negate) for a in node.args) + ")"
+            # A rule that lists a name with and without its trailing dot gives the same term twice here
+            return "(" + (" && " if is_and else " || ").join(_unique(self.expr(a, negate) for a in node.args)) + ")"
         raise Unsupported(f"condition {type(node).__name__}")
 
 
@@ -368,6 +369,11 @@ def metric_filter(rule, target):
     if len(pattern) > METRIC_FILTER_MAX:
         raise Unsupported(f"pattern is {len(pattern)} characters, over CloudWatch's {METRIC_FILTER_MAX}")
     return pattern
+
+
+def _unique(terms):
+    """The terms in order, each once: repeating a term in an || or && changes nothing but the pattern's length."""
+    return list(dict.fromkeys(terms))
 
 
 def _balanced(s):

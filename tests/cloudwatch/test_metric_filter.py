@@ -22,5 +22,23 @@ class MetricFilterTrailingDot(unittest.TestCase):
         )
 
 
+class MetricFilterDuplicateTerms(unittest.TestCase):
+    def test_name_listed_with_and_without_trailing_dot_appears_once(self):
+        from sigma.collection import SigmaCollection
+        rule = SigmaCollection.from_yaml("""
+title: t
+logsource:
+    category: dns_query
+detection:
+    selection:
+        QueryName|endswith:
+            - '.oast.fun'
+            - '.oast.fun.'
+    condition: selection
+""").rules[0]
+        target = cw.target_for(rule, cw.METRIC_FILTER_TARGETS)
+        self.assertEqual(cw.metric_filter(rule, target), '{ $.query_name = "*.oast.fun." }')
+
+
 if __name__ == "__main__":
     unittest.main()

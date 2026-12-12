@@ -4540,6 +4540,59 @@
     }
    }
   },
+  "FilterGeneralDnsQueryDnsQueryOutOfBandTestingDomain": {
+   "Type": "AWS::Logs::MetricFilter",
+   "Condition": "HasResolverLogGroup",
+   "Properties": {
+    "FilterName": "agentic-attack-detections-general-dns_query-dns_query_out_of_band_testing_domain",
+    "LogGroupName": {
+     "Ref": "ResolverLogGroup"
+    },
+    "FilterPattern": "{ ($.query_name = \"*.oast.fun.\" || $.query_name = \"*.oast.pro.\" || $.query_name = \"*.oast.live.\" || $.query_name = \"*.oast.site.\" || $.query_name = \"*.oast.online.\" || $.query_name = \"*.oast.me.\" || $.query_name = \"*.interact.sh.\" || $.query_name = \"*.oastify.com.\" || $.query_name = \"*.burpcollaborator.net.\" || $.query_name = \"*.dnslog.cn.\" || $.query_name = \"*.ceye.io.\" || $.query_name = \"*.requestrepo.com.\") && ($.query_name != \"polling.oastify.com.\" && $.query_name != \"polling.burpcollaborator.net.\") }",
+    "MetricTransformations": [
+     {
+      "MetricName": "general-dns_query-dns_query_out_of_band_testing_domain",
+      "MetricNamespace": {
+       "Ref": "MetricNamespace"
+      },
+      "MetricValue": "1",
+      "Unit": "Count"
+     }
+    ]
+   }
+  },
+  "AlarmGeneralDnsQueryDnsQueryOutOfBandTestingDomain": {
+   "Type": "AWS::CloudWatch::Alarm",
+   "Condition": "HasResolverLogGroup",
+   "DependsOn": "FilterGeneralDnsQueryDnsQueryOutOfBandTestingDomain",
+   "Properties": {
+    "AlarmName": "agentic-attack-detections general: DNS Query for an Out-of-Band Testing Domain",
+    "AlarmDescription": "DNS Query for an Out-of-Band Testing Domain (Sigma 6990b259-a615-5702-bb24-e8a9867addf1, level medium). Query: agentic-attack-detections/general/DNS Query for an Out-of-Band Testing Domain in Logs Insights.",
+    "Namespace": {
+     "Ref": "MetricNamespace"
+    },
+    "MetricName": "general-dns_query-dns_query_out_of_band_testing_domain",
+    "Statistic": "Sum",
+    "Period": 300,
+    "EvaluationPeriods": 1,
+    "Threshold": 1,
+    "ComparisonOperator": "GreaterThanOrEqualToThreshold",
+    "TreatMissingData": "notBreaching",
+    "AlarmActions": {
+     "Fn::If": [
+      "HasAlarmTopic",
+      [
+       {
+        "Ref": "AlarmTopicArn"
+       }
+      ],
+      {
+       "Ref": "AWS::NoValue"
+      }
+     ]
+    }
+   }
+  },
   "FilterLazyownDnsQueryDnsQueryLazyownDnsC2": {
    "Type": "AWS::Logs::MetricFilter",
    "Condition": "HasResolverLogGroup",
